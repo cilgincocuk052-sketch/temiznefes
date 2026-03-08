@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ÖzgürNefes – Bırak, Biriktir</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#080c14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ÖzgürNefes">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Cabinet+Grotesk:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #080c14;
+  --bg2:      #0e1320;
+  --card:     #111828;
+  --card2:    #161f30;
+  --border:   rgba(255,255,255,0.07);
+  --muted:    #5a6a88;
+  --text:     #dce8ff;
+  /* Dynamic accent – set per habit */
+  --accent:   #00e5a0;
+  --accent2:  #00b07c;
+  --glow:     rgba(0,229,160,0.2);
+}
+
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+
+html, body { height:100%; overflow:hidden; }
+body {
+  font-family:'Cabinet Grotesk', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ══════════════════════════════
+   SCREENS
+══════════════════════════════ */
+.screen { display:none; height:100vh; overflow-y:auto; overflow-x:hidden; }
+.screen.active { display:block; }
+
+/* ══════════════════════════════
+   SCREEN 0 — HABIT PICKER
+══════════════════════════════ */
+#s0 {
+  background: radial-gradient(ellipse 100% 50% at 50% -5%, rgba(99,102,241,0.18) 0%, transparent 55%),
+              var(--bg);
+}
+#s0.active { display:flex; flex-direction:column; align-items:center; }
+
+.brand-header {
+  padding: 52px 24px 0;
+  text-align:center;
+  width:100%;
+}
+.brand-logo {
+  display:inline-flex; align-items:center; justify-content:center;
+  width:72px; height:72px; border-radius:22px;
+  background:linear-gradient(135deg,#6366f1,#8b5cf6);
+  font-size:34px; margin-bottom:14px;
+  box-shadow:0 8px 32px rgba(99,102,241,0.35);
+  animation: breathe 3s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,100% { box-shadow: 0 8px 32px rgba(99,102,241,0.35); transform:scale(1); }
+  50%      { box-shadow: 0 12px 48px rgba(99,102,241,0.55); transform:scale(1.04); }
+}
+
+.brand-name {
+  font-family:'Clash Display', sans-serif;
+  font-size:28px; font-weight:700;
+  background: linear-gradient(135deg,#a5b4fc,#818cf8);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  margin-bottom:4px;
+}
+.brand-tagline { font-size:13px; color:var(--muted); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:32px; }
+
+.pick-label {
+  font-family:'Clash Display', sans-serif;
+  font-size:20px; font-weight:600; margin-bottom:6px;
+  padding: 0 24px; width:100%; text-align:center;
+}
+.pick-sub { font-size:13px; color:var(--muted); margin-bottom:20px; text-align:center; }
+
+.habits-scroll { width:100%; padding: 0 18px 32px; }
+
+/* CATEGORY GROUPS */
+.cat-label {
+  font-size:10px; letter-spacing:0.14em; text-transform:uppercase;
+  color:var(--muted); padding:16px 4px 10px; display:flex; align-items:center; gap:8px;
+}
+.cat-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+.habit-card {
+  display:flex; align-items:center; gap:14px;
+  background:var(--card); border:1px solid var(--border);
+  border-radius:18px; padding:16px; margin-bottom:10px;
+  cursor:pointer; transition:all .2s; position:relative; overflow:hidden;
+}
+.habit-card::before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(120deg, var(--h-color,#6366f1)08, transparent 60%);
+  opacity:0; transition:opacity .25s;
+}
+.habit-card:active::before { opacity:1; }
+.habit-card:active { transform:scale(0.98); }
+
+.habit-card .h-icon {
+  font-size:32px; flex-shrink:0;
+  width:52px; height:52px; border-radius:14px;
+  display:flex; align-items:center; justify-content:center;
+  background: rgba(255,255,255,0.05);
+}
+.habit-card .h-info { flex:1; min-width:0; }
+.habit-card .h-name { font-family:'Clash Display',sans-serif; font-size:16px; font-weight:600; }
+.habit-card .h-desc { font-size:12px; color:var(--muted); margin-top:3px; line-height:1.4; }
+.habit-card .h-badge {
+  font-size:10px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase;
+  padding:4px 10px; border-radius:100px;
+}
+.badge-low    { background:rgba(52,211,153,0.15); color:#34d399; }
+.badge-mid    { background:rgba(251,191,36,0.15); color:#fbbf24; }
+.badge-high   { background:rgba(239,68,68,0.15);  color:#ef4444; }
+.badge-extreme{ background:rgba(139,0,0,0.25); color:#ff6b6b; }
+
+/* ══════════════════════════════
+   SCREEN 1 — CONFIGURE
+══════════════════════════════ */
+#s1 { background: var(--bg); }
+#s1.active { display:flex; flex-direction:column; }
+
+.s1-hero {
+  padding: 48px 24px 24px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.0) 0%, transparent 100%);
+  position:relative; overflow:hidden;
+}
+.s1-back {
+  font-size:13px; color:var(--muted); margin-bottom:20px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;
+}
+.s1-back:active { color:var(--accent); }
+
+.s1-icon {
+  font-size:48px; margin-bottom:14px; display:block;
+  filter: drop-shadow(0 0 20px var(--glow));
+}
+.s1-title { font-family:'Clash Display',sans-serif; font-size:26px; font-weight:700; margin-bottom:6px; }
+.s1-subtitle { font-size:14px; color:var(--muted); line-height:1.6; }
+
+.config-body { flex:1; padding: 0 18px 24px; overflow-y:auto; }
+
+.config-section { margin-bottom:10px; }
+.config-section label {
+  display:block; font-size:11px; letter-spacing:0.1em; text-transform:uppercase;
+  color:var(--accent); margin-bottom:10px; font-weight:700;
+}
+
+.option-chips { display:flex; flex-wrap:wrap; gap:8px; }
+.chip {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:12px; padding:10px 16px;
+  font-size:13px; font-weight:500; cursor:pointer; transition:all .15s;
+}
+.chip.selected {
+  background:rgba(var(--ar), var(--ag), var(--ab), 0.18);
+  border-color:var(--accent); color:var(--accent);
+}
+.chip:active { transform:scale(0.96); }
+
+.config-row {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:16px; padding:16px 18px; display:flex; align-items:center; gap:12px;
+}
+.config-row select, .config-row input {
+  flex:1; background:transparent; border:none; outline:none;
+  color:var(--text); font-size:16px; font-family:'Cabinet Grotesk',sans-serif; font-weight:700;
+  color-scheme:dark;
+}
+.config-row select option { background:#111828; }
+
+.cost-preview {
+  background:linear-gradient(135deg,rgba(var(--ar,0),var(--ag,229),var(--ab,160),0.08),transparent);
+  border:1px solid rgba(var(--ar,0),var(--ag,229),var(--ab,160),0.2);
+  border-radius:16px; padding:16px 18px;
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:14px;
+}
+.cost-left { font-size:13px; color:var(--muted); }
+.cost-right { font-family:'Clash Display',sans-serif; font-size:20px; font-weight:700; color:var(--accent); }
+
+.btn-go {
+  width:100%; padding:18px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border:none; border-radius:16px; cursor:pointer;
+  font-family:'Clash Display',sans-serif; font-size:17px; font-weight:700;
+  color:#080c14; letter-spacing:0.02em;
+  box-shadow:0 8px 28px var(--glow); transition:all .2s;
+  margin-top:6px;
+}
+.btn-go:active { transform:scale(0.97); }
+
+/* ══════════════════════════════
+   SCREEN 2 — DATE
+══════════════════════════════ */
+#s2 { background:var(--bg); }
+#s2.active { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 24px; text-align:center; }
+
+.date-ring {
+  width:100px; height:100px; border-radius:50%;
+  background: conic-gradient(var(--accent), var(--accent2), var(--accent));
+  display:flex; align-items:center; justify-content:center;
+  font-size:40px; margin-bottom:24px;
+  box-shadow:0 0 50px var(--glow);
+  animation: breathe 2.5s ease-in-out infinite;
+}
+.date-big { font-family:'Clash Display',sans-serif; font-size:26px; font-weight:700; margin-bottom:10px; line-height:1.2; }
+.date-sub { font-size:14px; color:var(--muted); margin-bottom:36px; line-height:1.6; }
+.date-pick {
+  width:100%; background:var(--card); border:2px solid var(--accent);
+  border-radius:20px; padding:20px 22px; margin-bottom:28px; text-align:left;
+}
+.date-pick label { font-size:11px; color:var(--accent); letter-spacing:0.1em; text-transform:uppercase; display:block; margin-bottom:8px; }
+.date-pick input {
+  width:100%; background:transparent; border:none; outline:none;
+  color:var(--text); font-size:22px; font-family:'Clash Display',sans-serif; font-weight:700;
+  color-scheme:dark;
+}
+
+/* ══════════════════════════════
+   SCREEN 3 — DASHBOARD
+══════════════════════════════ */
+#s3 { background:var(--bg); }
+#s3.active { display:flex; flex-direction:column; }
+
+.dash-top {
+  padding:48px 20px 14px;
+  background:linear-gradient(180deg, rgba(var(--ar,0),var(--ag,229),var(--ab,160),0.06) 0%, transparent 100%);
+  border-bottom:1px solid var(--border);
+  display:flex; justify-content:space-between; align-items:center;
+  flex-shrink:0;
+}
+.dash-top-info .greeting { font-family:'Clash Display',sans-serif; font-size:16px; font-weight:700; }
+.dash-top-info .since { font-size:11px; color:var(--muted); margin-top:2px; }
+.dash-top-actions { display:flex; gap:8px; }
+.icon-btn {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:12px; padding:9px 13px; cursor:pointer;
+  font-size:14px; color:var(--muted); font-weight:600; transition:all .2s;
+}
+.icon-btn:active { color:var(--accent); border-color:var(--accent); }
+
+.dash-scroll { flex:1; overflow-y:auto; padding:16px 16px 90px; }
+
+/* MONEY HERO */
+.money-hero {
+  background:linear-gradient(135deg, rgba(var(--ar,0),var(--ag,229),var(--ab,160),0.1), rgba(var(--ar,0),var(--ag,229),var(--ab,160),0.03));
+  border:1px solid rgba(var(--ar,0),var(--ag,229),var(--ab,160),0.22);
+  border-radius:24px; padding:26px 22px; margin-bottom:14px;
+  position:relative; overflow:hidden;
+  animation:fadeUp .5s ease both;
+}
+.money-hero::after {
+  content:''; position:absolute; top:-60px; right:-60px;
+  width:180px; height:180px; border-radius:50%;
+  background:radial-gradient(circle, rgba(var(--ar,0),var(--ag,229),var(--ab,160),0.12), transparent 65%);
+}
+.hero-tag { font-size:11px; color:var(--accent); letter-spacing:0.1em; text-transform:uppercase; font-weight:700; margin-bottom:8px; }
+.hero-amount {
+  font-family:'Clash Display',sans-serif; font-size:54px; font-weight:700;
+  color:var(--accent); line-height:1;
+  text-shadow:0 0 40px var(--glow);
+}
+.hero-amount span { font-size:22px; opacity:.65; }
+.hero-note { font-size:13px; color:var(--muted); margin-top:8px; }
+.hero-streak { display:inline-flex; align-items:center; gap:6px; margin-top:12px; background:rgba(var(--ar,0),var(--ag,229),var(--ab,160),0.12); border-radius:100px; padding:6px 14px; font-size:13px; font-weight:700; color:var(--accent); }
+
+/* MINI STATS */
+.mini-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.mini-card {
+  background:var(--card); border:1px solid var(--border); border-radius:18px; padding:16px;
+  animation:fadeUp .5s ease both;
+}
+.mini-card .mini-icon { font-size:20px; margin-bottom:8px; }
+.mini-card .mini-val { font-family:'Clash Display',sans-serif; font-size:20px; font-weight:700; }
+.mini-card .mini-label { font-size:11px; color:var(--muted); margin-top:2px; }
+
+/* PROGRESS */
+.prog-card {
+  background:var(--card); border:1px solid var(--border); border-radius:20px; padding:18px;
+  margin-bottom:14px; animation:fadeUp .5s ease both; animation-delay:.15s;
+}
+.prog-head { display:flex; justify-content:space-between; margin-bottom:12px; }
+.prog-title { font-family:'Clash Display',sans-serif; font-size:14px; font-weight:600; }
+.prog-pct { font-size:13px; color:var(--accent); font-weight:700; }
+.prog-track { background:rgba(255,255,255,0.06); border-radius:100px; height:9px; overflow:hidden; }
+.prog-fill { height:100%; border-radius:100px; background:linear-gradient(90deg,var(--accent2),var(--accent)); transition:width 1.2s cubic-bezier(.16,1,.3,1); }
+.prog-note { font-size:12px; color:var(--muted); margin-top:8px; }
+
+/* GOALS */
+.goals-card {
+  background:linear-gradient(135deg,rgba(245,200,66,0.07),rgba(245,200,66,0.02));
+  border:1px solid rgba(245,200,66,0.18); border-radius:20px; padding:18px;
+  margin-bottom:14px; animation:fadeUp .5s ease both; animation-delay:.2s;
+}
+.section-hd { font-family:'Clash Display',sans-serif; font-size:15px; font-weight:700; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+.goals-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.goal-chip {
+  background:rgba(245,200,66,0.06); border:1px solid rgba(245,200,66,0.14);
+  border-radius:14px; padding:12px 6px; text-align:center; cursor:pointer; transition:all .2s;
+}
+.goal-chip.sel { background:rgba(245,200,66,0.18); border-color:#f5c842; }
+.goal-chip:active { transform:scale(0.95); }
+.goal-em { font-size:22px; }
+.goal-nm { font-size:9px; color:var(--muted); margin-top:4px; line-height:1.3; }
+.goal-pr { font-size:11px; font-weight:700; color:#f5c842; margin-top:2px; }
+.goal-eta { font-size:12px; color:var(--muted); margin-top:12px; text-align:center; }
+
+/* HEALTH */
+.health-card-wrap { animation:fadeUp .5s ease both; animation-delay:.25s; }
+.timeline-item {
+  background:var(--card); border:1px solid var(--border); border-radius:18px;
+  padding:14px 14px 14px 16px; margin-bottom:8px;
+  display:flex; gap:12px; align-items:flex-start;
+  position:relative; overflow:hidden; transition:all .25s;
+}
+.timeline-item.done {
+  border-color:rgba(var(--ar,0),var(--ag,229),var(--ab,160),0.3);
+  background:linear-gradient(135deg,rgba(var(--ar,0),var(--ag,229),var(--ab,160),0.07), var(--card));
+}
+.timeline-item.done::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--accent); border-radius:100px; }
+.timeline-item.locked { opacity:.38; }
+.tl-icon { font-size:24px; flex-shrink:0; }
+.tl-when { font-size:10px; color:var(--accent); font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin-bottom:3px; }
+.tl-title { font-family:'Clash Display',sans-serif; font-size:14px; font-weight:600; margin-bottom:3px; }
+.tl-desc { font-size:12px; color:var(--muted); line-height:1.5; }
+.done-badge {
+  position:absolute; right:10px; top:10px;
+  background:var(--accent); color:#080c14;
+  font-size:9px; font-weight:800; padding:3px 8px; border-radius:100px; letter-spacing:.04em;
+}
+
+/* BOTTOM NAV */
+.bnav {
+  position:fixed; bottom:0; left:0; right:0;
+  background:rgba(8,12,20,0.93); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
+  border-top:1px solid var(--border); display:flex; padding:8px 0 18px; z-index:100;
+}
+.bnav-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; padding:8px 0; transition:all .15s; }
+.bnav-item:active { transform:scale(0.9); }
+.bnav-icon { font-size:22px; }
+.bnav-label { font-size:10px; color:var(--muted); font-weight:500; }
+.bnav-item.act .bnav-label { color:var(--accent); }
+.bnav-item.act .bnav-icon { filter: drop-shadow(0 0 6px var(--accent)); }
+
+/* TAB PANELS */
+.tab-panel { display:none; }
+.tab-panel.active { display:block; }
+
+/* SAVINGS TAB */
+.savings-hero {
+  background:linear-gradient(135deg,rgba(245,200,66,0.12),rgba(245,200,66,0.03));
+  border:1px solid rgba(245,200,66,0.22); border-radius:24px; padding:26px 22px; margin-bottom:14px;
+  position:relative; overflow:hidden;
+}
+.savings-hero::after { content:''; position:absolute; top:-50px; right:-50px; width:160px; height:160px; border-radius:50%; background:radial-gradient(circle,rgba(245,200,66,0.15),transparent 65%); }
+.sav-label { font-size:11px; color:#f5c842; letter-spacing:.1em; text-transform:uppercase; font-weight:700; margin-bottom:8px; }
+.sav-big { font-family:'Clash Display',sans-serif; font-size:50px; font-weight:700; color:#f5c842; line-height:1; text-shadow:0 0 30px rgba(245,200,66,0.35); }
+.sav-big span { font-size:20px; opacity:.65; }
+.sav-row { display:flex; gap:10px; margin-bottom:10px; }
+.sav-mini { flex:1; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; text-align:center; }
+.sav-mini .sm-val { font-family:'Clash Display',sans-serif; font-size:18px; font-weight:700; color:#f5c842; }
+.sav-mini .sm-lbl { font-size:11px; color:var(--muted); margin-top:3px; }
+
+.proj-card { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:18px; margin-bottom:14px; }
+.proj-row { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--border); }
+.proj-row:last-child { border-bottom:none; padding-bottom:0; }
+.proj-period { font-size:13px; color:var(--muted); }
+.proj-amount { font-family:'Clash Display',sans-serif; font-size:16px; font-weight:700; color:#f5c842; }
+
+.goal-full-card { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:18px; margin-bottom:14px; }
+.goal-full-item { display:flex; align-items:center; gap:14px; padding:12px 0; border-bottom:1px solid var(--border); cursor:pointer; transition:all .2s; }
+.goal-full-item:last-child { border-bottom:none; }
+.goal-full-item:active { opacity:.7; }
+.goal-full-item.sel-goal .gfi-name { color:var(--accent); }
+.gfi-em { font-size:28px; flex-shrink:0; }
+.gfi-info { flex:1; }
+.gfi-name { font-family:'Clash Display',sans-serif; font-size:15px; font-weight:600; }
+.gfi-price { font-size:12px; color:var(--muted); margin-top:2px; }
+.gfi-right { text-align:right; }
+.gfi-pct { font-size:13px; font-weight:700; color:var(--accent); }
+.gfi-days { font-size:11px; color:var(--muted); margin-top:2px; }
+.gfi-bar-bg { width:80px; height:5px; background:rgba(255,255,255,0.07); border-radius:100px; margin-top:6px; }
+.gfi-bar-fill { height:100%; border-radius:100px; background:linear-gradient(90deg,var(--accent2),var(--accent)); }
+
+/* HEALTH TAB */
+.health-tab-wrap { padding-bottom:8px; }
+.health-filter { display:flex; gap:8px; margin-bottom:14px; overflow-x:auto; padding-bottom:4px; }
+.health-filter::-webkit-scrollbar { display:none; }
+.hf-chip { flex-shrink:0; background:var(--card); border:1px solid var(--border); border-radius:100px; padding:7px 14px; font-size:12px; font-weight:600; cursor:pointer; color:var(--muted); transition:all .2s; }
+.hf-chip.sel { background:rgba(var(--ar,0),var(--ag,229),var(--ab,160),0.15); border-color:var(--accent); color:var(--accent); }
+.tl-big { margin-bottom:10px; }
+.tl-big .timeline-item { padding:18px 16px 18px 18px; }
+.tl-big .tl-desc { font-size:13px; margin-top:6px; }
+
+/* MILESTONE POPUP */
+.popup-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:999; display:none; align-items:center; justify-content:center; }
+.popup-overlay.open { display:flex; }
+.popup-box {
+  background:var(--card2); border:1px solid rgba(var(--ar,0),var(--ag,229),var(--ab,160),0.25);
+  border-radius:28px; padding:36px 26px; max-width:320px; width:90%; text-align:center;
+  animation:popIn .45s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes popIn { from{transform:scale(.7);opacity:0} to{transform:scale(1);opacity:1} }
+.popup-em { font-size:60px; margin-bottom:12px; }
+.popup-title { font-family:'Clash Display',sans-serif; font-size:22px; font-weight:700; color:var(--accent); margin-bottom:8px; }
+.popup-desc { font-size:14px; color:var(--muted); line-height:1.6; margin-bottom:24px; }
+.popup-close { width:100%; padding:15px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border:none; border-radius:14px; font-family:'Clash Display',sans-serif; font-size:15px; font-weight:700; color:#080c14; cursor:pointer; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<!-- ══ S0: HABIT PICKER ══ -->
+<div id="s0" class="screen active">
+  <div class="brand-header">
+    <div class="brand-logo">🌿</div>
+    <div class="brand-name">ÖzgürNefes</div>
+    <div class="brand-tagline">Bırak · Biriktir · Özgürleş</div>
+  </div>
+  <div class="pick-label">Hangi alışkanlığı bırakıyorsun?</div>
+  <p class="pick-sub">Seviyeni seç, hesabımız başlasın</p>
+
+  <div class="habits-scroll">
+
+    <div class="cat-label">🟢 Hafif — Başlangıç</div>
+
+    <div class="habit-card" onclick="selectHabit('junk')" style="--h-color:#10b981">
+      <div class="h-icon">🍟</div>
+      <div class="h-info">
+        <div class="h-name">Abur Cubur</div>
+        <div class="h-desc">Cips, çikolata, fast-food, şekerli içecekler</div>
+      </div>
+      <div class="h-badge badge-low">Hafif</div>
+    </div>
+
+    <div class="habit-card" onclick="selectHabit('coffee')" style="--h-color:#f59e0b">
+      <div class="h-icon">☕</div>
+      <div class="h-info">
+        <div class="h-name">Aşırı Kafein</div>
+        <div class="h-desc">Günde 3+ bardak kahve, enerji içeceği</div>
+      </div>
+      <div class="h-badge badge-low">Hafif</div>
+    </div>
+
+    <div class="habit-card" onclick="selectHabit('social')" style="--h-color:#8b5cf6">
+      <div class="h-icon">📱</div>
+      <div class="h-info">
+        <div class="h-name">Sosyal Medya Bağımlılığı</div>
+        <div class="h-desc">Günlük 4+ saat ekran, premium abonelikler</div>
+      </div>
+      <div class="h-badge badge-low">Hafif</div>
+    </div>
+
+    <div class="cat-label">🟡 Orta — Ciddi Risk</div>
+
+    <div class="habit-card" onclick="selectHabit('cigarette')" style="--h-color:#6366f1">
+      <div class="h-icon">🚬</div>
+      <div class="h-info">
+        <div class="h-name">Sigara</div>
+        <div class="h-desc">Parliament, Marlboro ve diğer markalar</div>
+      </div>
+      <div class="h-badge badge-mid">Orta</div>
+    </div>
+
+    <div class="habit-card" onclick="selectHabit('beer')" style="--h-color:#f59e0b">
+      <div class="h-icon">🍺</div>
+      <div class="h-info">
+        <div class="h-name">Bira</div>
+        <div class="h-desc">Efes, Tuborg, Carlsberg, ithal biralar</div>
+      </div>
+      <div class="h-badge badge-mid">Orta</div>
+    </div>
+
+    <div class="habit-card" onclick="selectHabit('wine')" style="--h-color:#be185d">
+      <div class="h-icon">🍷</div>
+      <div class="h-info">
+        <div class="h-name">Şarap</div>
+        <div class="h-desc">Kırmızı, beyaz, roze — yerli ve ithal</div>
+      </div>
+      <div class="h-badge badge-mid">Orta</div>
+    </div>
+
+    <div class="habit-card" onclick="selectHabit('raki')" style="--h-color:#0ea5e9">
+      <div class="h-icon">🥃</div>
+      <div class="h-info">
+        <div class="h-name">Rakı</div>
+        <div class="h-desc">Yeni Rakı, Tekirdağ, özel seriler</div>
+      </div>
+      <div class="h-badge badge-mid">Orta</div>
+    </div>
+
+    <div class="habit-card" onclick="selectHabit('vodka')" style="--h-color:#06b6d4">
+      <div class="h-icon">🍸</div>
+      <div class="h-info">
+        <div class="h-name">Votka / Cin / Viski</div>
+        <div class="h-desc">Absolut, Smirnoff, Jack Daniel's vb.</div>
+      </div>
+      <div class="h-badge badge-mid">Orta</div>
+    </div>
+
+    <div class="cat-label">🔴 Yüksek — Acil Müdahale</div>
+
+    <div class="habit-card" onclick="selectHabit('gambling')" style="--h-color:#ef4444">
+      <div class="h-icon">🎰</div>
+      <div class="h-info">
+        <div class="h-name">Kumar / Bahis</div>
+        <div class="h-desc">Spor bahisi, casino, online kumar siteleri</div>
+      </div>
+      <div class="h-badge badge-high">Yüksek</div>
+    </div>
+
+    <div class="habit-card" onclick="selectHabit('drug_light')" style="--h-color:#dc2626">
+      <div class="h-icon">🌿</div>
+      <div class="h-info">
+        <div class="h-name">Esrar / Hafif Uyuşturucu</div>
+        <div class="h-desc">Düzenli esrar kullanımı</div>
+      </div>
+      <div class="h-badge badge-high">Yüksek</div>
+    </div>
+
+    <div class="cat-label">⛔ Çok Ağır — Profesyonel Destek Gerekli</div>
+
+    <div class="habit-card" onclick="selectHabit('drug_heavy')" style="--h-color:#7f1d1d">
+      <div class="h-icon">⚠️</div>
+      <div class="h-info">
+        <div class="h-name">Ağır Uyuşturucu</div>
+        <div class="h-desc">Bu konuda lütfen profesyonel yardım al</div>
+      </div>
+      <div class="h-badge badge-extreme">Acil</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ S1: CONFIGURE ══ -->
+<div id="s1" class="screen">
+  <div class="s1-hero" id="s1hero">
+    <div class="s1-back" onclick="goTo('s0')">← Geri</div>
+    <span class="s1-icon" id="s1icon">🚬</span>
+    <div class="s1-title" id="s1title">Sigara Ayarları</div>
+    <div class="s1-subtitle" id="s1sub">Günlük tüketimini gir, gerçek tasarrufunu hesaplayalım.</div>
+  </div>
+
+  <div class="config-body" id="config-body">
+    <!-- Dinamik içerik JS ile gelecek -->
+  </div>
+</div>
+
+<!-- ══ S2: DATE ══ -->
+<div id="s2" class="screen">
+  <div class="date-ring" id="s2ring">🗓️</div>
+  <div class="date-big">Ne zaman bıraktın?</div>
+  <div class="date-sub">Bıraktığın günden itibaren her şey sayılıyor — paranı, nefesini, ömrünü.</div>
+  <div class="date-pick">
+    <label>Bırakma / Azaltma Tarihi</label>
+    <input type="date" id="quit-date">
+  </div>
+  <button class="btn-go" onclick="startDash()">🎯 Takibe Başla!</button>
+</div>
+
+<!-- ══ S3: DASHBOARD ══ -->
+<div id="s3" class="screen">
+  <div class="dash-top">
+    <div class="dash-top-info">
+      <div class="greeting" id="d-greeting">Hoş geldin 👋</div>
+      <div class="since" id="d-since">—</div>
+    </div>
+    <div class="dash-top-actions">
+      <div class="icon-btn" onclick="showScreen('s0'); state={};saveState();" title="Değiştir">⚙️</div>
+      <div class="icon-btn" onclick="confirmReset()">↺</div>
+    </div>
+  </div>
+
+  <div class="dash-scroll">
+
+    <!-- ═══ TAB: ANA SAYFA ═══ -->
+    <div class="tab-panel active" id="tab-home">
+      <div class="money-hero">
+        <div class="hero-tag" id="d-tag">💰 Toplam Tasarruf</div>
+        <div class="hero-amount" id="d-amount">0 <span>₺</span></div>
+        <div class="hero-note" id="d-note">—</div>
+        <div class="hero-streak" id="d-streak">🔥 0 gündür devam ediyor</div>
+      </div>
+      <div class="mini-grid">
+        <div class="mini-card"><div class="mini-icon">📅</div><div class="mini-val" id="d-days">0</div><div class="mini-label">Gün</div></div>
+        <div class="mini-card"><div class="mini-icon" id="d-unit-icon">🚬</div><div class="mini-val" id="d-units">0</div><div class="mini-label" id="d-unit-label">İçilmedi</div></div>
+        <div class="mini-card"><div class="mini-icon">⏰</div><div class="mini-val" id="d-hours">0</div><div class="mini-label">Kazanılan Saat</div></div>
+        <div class="mini-card"><div class="mini-icon">📈</div><div class="mini-val" id="d-daily">0 ₺</div><div class="mini-label">Günlük Kazanç</div></div>
+      </div>
+      <div class="prog-card">
+        <div class="prog-head">
+          <div class="prog-title" id="d-prog-title">🎯 Hedef</div>
+          <div class="prog-pct" id="d-prog-pct">0%</div>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="d-prog-fill" style="width:0%"></div></div>
+        <div class="prog-note" id="d-prog-note">—</div>
+      </div>
+      <div id="d-resource" style="display:none; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2); border-radius:16px; padding:16px; margin-bottom:12px; font-size:13px; color:#fca5a5; line-height:1.7;">
+        ⚠️ <strong>Profesyonel Destek Önemli:</strong> AMATEM: <strong>182</strong> · Yeşilay: <strong>0212 292 00 50</strong>
+      </div>
+    </div>
+
+    <!-- ═══ TAB: TASARRUF ═══ -->
+    <div class="tab-panel" id="tab-savings">
+      <div class="savings-hero">
+        <div class="sav-label">💰 Toplam Birikim</div>
+        <div class="sav-big" id="sv-total">0 <span>₺</span></div>
+        <div style="font-size:13px;color:#a3a3a3;margin-top:8px" id="sv-note">—</div>
+      </div>
+      <div class="sav-row">
+        <div class="sav-mini"><div class="sm-val" id="sv-daily">0 ₺</div><div class="sm-lbl">Bugün</div></div>
+        <div class="sav-mini"><div class="sm-val" id="sv-weekly">0 ₺</div><div class="sm-lbl">Bu Hafta</div></div>
+        <div class="sav-mini"><div class="sm-val" id="sv-monthly">0 ₺</div><div class="sm-lbl">Bu Ay</div></div>
+      </div>
+      <div class="proj-card">
+        <div class="section-hd" style="color:#f5c842">📊 Kazanç Projeksiyonu</div>
+        <div class="proj-row"><span class="proj-period">1 Ay Sonra</span><span class="proj-amount" id="pr-1m">— ₺</span></div>
+        <div class="proj-row"><span class="proj-period">3 Ay Sonra</span><span class="proj-amount" id="pr-3m">— ₺</span></div>
+        <div class="proj-row"><span class="proj-period">6 Ay Sonra</span><span class="proj-amount" id="pr-6m">— ₺</span></div>
+        <div class="proj-row"><span class="proj-period">1 Yıl Sonra</span><span class="proj-amount" id="pr-1y">— ₺</span></div>
+        <div class="proj-row"><span class="proj-period">5 Yıl Sonra</span><span class="proj-amount" id="pr-5y">— ₺</span></div>
+      </div>
+      <div class="goal-full-card">
+        <div class="section-hd" style="color:#f5c842">✨ Hedeflerini Seç</div>
+        <div id="sv-goal-list"></div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB: SAĞLIK ═══ -->
+    <div class="tab-panel" id="tab-health">
+      <div class="health-tab-wrap">
+        <div class="health-filter" id="hf-chips">
+          <div class="hf-chip sel" onclick="filterHealth('all',this)">Tümü</div>
+          <div class="hf-chip" onclick="filterHealth('done',this)">✅ Kazanılanlar</div>
+          <div class="hf-chip" onclick="filterHealth('upcoming',this)">⏳ Sıradakiler</div>
+        </div>
+        <div id="next-ms-card" style="background:linear-gradient(135deg,rgba(var(--ar,0),var(--ag,229),var(--ab,160),0.1),rgba(var(--ar,0),var(--ag,229),var(--ab,160),0.03));border:1px solid rgba(var(--ar,0),var(--ag,229),var(--ab,160),0.2);border-radius:20px;padding:18px;margin-bottom:14px;">
+          <div style="font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:8px">⏭️ Sıradaki Dönüm Noktası</div>
+          <div style="display:flex;gap:12px;align-items:center">
+            <div style="font-size:36px" id="nm-icon">—</div>
+            <div>
+              <div style="font-family:Clash Display,sans-serif;font-size:16px;font-weight:700" id="nm-title">—</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:3px" id="nm-when">—</div>
+            </div>
+          </div>
+        </div>
+        <div class="tl-big" id="d-health-full"></div>
+        <div id="d-resource-h" style="display:none; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2); border-radius:16px; padding:16px; margin-bottom:12px; font-size:13px; color:#fca5a5; line-height:1.7;">
+          ⚠️ <strong>Profesyonel Destek Önemli:</strong> AMATEM: <strong>182</strong> · Yeşilay: <strong>0212 292 00 50</strong>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="bnav">
+    <div class="bnav-item act" id="nav-home" onclick="switchTab('home')"><span class="bnav-icon">🏠</span><span class="bnav-label">Ana Sayfa</span></div>
+    <div class="bnav-item" id="nav-savings" onclick="switchTab('savings')"><span class="bnav-icon">💰</span><span class="bnav-label">Tasarruf</span></div>
+    <div class="bnav-item" id="nav-health" onclick="switchTab('health')"><span class="bnav-icon">🫁</span><span class="bnav-label">Sağlık</span></div>
+  </div>
+</div>
+
+<!-- MILESTONE POPUP -->
+<div class="popup-overlay" id="popup">
+  <div class="popup-box">
+    <div class="popup-em" id="p-em">🎉</div>
+    <div class="popup-title" id="p-title">Tebrikler!</div>
+    <div class="popup-desc" id="p-desc">Harika!</div>
+    <button class="popup-close" onclick="closePopup()">Devam Et 💪</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+//  HABIT DEFINITIONS
+// ══════════════════════════════════════════════════
+const HABITS = {
+  junk: {
+    id:'junk', icon:'🍟', name:'Abur Cubur', accent:'#10b981', accent2:'#059669',
+    rgb:'16,185,129', glow:'rgba(16,185,129,0.22)',
+    subtitle:'Günlük harcamanı azalt, cüzdanın ve bedenin teşekkür etsin.',
+    configType:'amount',
+    amountLabel:'Günlük abur cubur harcaman (₺)',
+    amounts:['50','100','150','200','300','500'],
+    unitIcon:'🍟', unitLabel:'Atıştırma Atlandı', lifePerUnit:0,
+    unitMult:1,
+    health:[
+      {h:24,  icon:'⚡', t:'Enerji Arttı',           d:'İşlenmiş şeker yokluğunda kan şekerin dengeleniyor, enerji çöküşleri durdu.'},
+      {h:168, icon:'😴', t:'Uyku Kalitesi İyileşti', d:'Şeker ve kafein azaldı; daha derin ve dinlendirici uyku.'},
+      {h:720, icon:'⚖️', t:'1 Ay – İlk Kilo Kaybı',  d:'Boş kaloriler azaldı; göbek bölgesinde belirgin küçülme başladı.'},
+      {h:2160,icon:'💪', t:'3 Ay – Kas / Yağ Oranı', d:'Vücut kompozisyonu iyileşiyor, egzersiz verimi arttı.'},
+      {h:4380,icon:'🫀', t:'6 Ay – Kalp Sağlığı',   d:'Trigliserid ve kötü kolesterol belirgin şekilde düştü.'},
+      {h:8760,icon:'🧠', t:'1 Yıl – Beyin Sağlığı',  d:'Ultra-işlenmiş gıdanın beyindeki iltihabı geçti, konsantrasyon yükseldi.'},
+    ],
+  },
+  coffee: {
+    id:'coffee', icon:'☕', name:'Aşırı Kafein', accent:'#f59e0b', accent2:'#d97706',
+    rgb:'245,158,11', glow:'rgba(245,158,11,0.22)',
+    subtitle:'Günlük "ekstra" kahve/enerji içeceği harcamanı gir.',
+    configType:'amount',
+    amountLabel:'Günlük ekstra kafein harcaman (₺)',
+    amounts:['30','50','75','100','150','200'],
+    unitIcon:'☕', unitLabel:'İçecek Atlandı', lifePerUnit:0, unitMult:1,
+    health:[
+      {h:24,  icon:'😌', t:'Kaygı Azaldı',             d:'Aşırı kafein kalp çarpıntısı ve gerginliği azalttı.'},
+      {h:72,  icon:'💧', t:'Hidrasyon Düzeldi',         d:'Kafein diüretik etkisi ortadan kalktı, hücreler daha iyi sulandı.'},
+      {h:168, icon:'😴', t:'1 Hafta – Derin Uyku',      d:'Uyku döngüleri normalize oldu; sabahları daha zinde uyanıyorsun.'},
+      {h:720, icon:'🦷', t:'1 Ay – Diş Sağlığı',       d:'Kahve lekelerinin azalmasıyla diş beyazlığı gözlemleniyor.'},
+      {h:2160,icon:'⚡', t:'3 Ay – Doğal Enerji',       d:'Vücut kendi kortizol ritmini yeniden kurdu; yapay enerjiye ihtiyaç duymuyorsun.'},
+      {h:8760,icon:'🫀', t:'1 Yıl – Tansiyon Normal',   d:'Kronik kafein kalp ritmini bozardı; artık tansiyonun sağlıklı aralıkta.'},
+    ],
+  },
+  social: {
+    id:'social', icon:'📱', name:'Sosyal Medya', accent:'#8b5cf6', accent2:'#7c3aed',
+    rgb:'139,92,246', glow:'rgba(139,92,246,0.22)',
+    subtitle:'Premium abonelikler + reklam tıklama kayıpları (aylık).',
+    configType:'amount',
+    amountLabel:'Aylık dijital harcaman (₺)',
+    amounts:['100','200','300','500','750','1000'],
+    unitIcon:'📱', unitLabel:'Saat Geri Kazanıldı', lifePerUnit:0, unitMult:1/30,
+    health:[
+      {h:24,  icon:'🧘', t:'İlk Gün – Huzur',       d:'FOMO (kaçırma korkusu) ilk belirtileri azaldı; zihin daha sakin.'},
+      {h:168, icon:'😴', t:'1 Hafta – Uyku',         d:'Mavi ışık maruziyeti düştü; melatonin doğal salgılanıyor.'},
+      {h:720, icon:'🧠', t:'1 Ay – Odak Gücü',       d:'Dikkat süresi belirgin arttı; derin çalışma seansları uzadı.'},
+      {h:2160,icon:'😊', t:'3 Ay – Ruh Hali',        d:'Kıyaslama döngüsü kırıldı; öz-saygı ve mutluluk endeksi yükseldi.'},
+      {h:4380,icon:'🤝', t:'6 Ay – Gerçek Sosyallik',d:'Yüz yüze ilişkiler güçlendi, yüzeysel dijital bağlar yerini gerçeğe bıraktı.'},
+      {h:8760,icon:'🌟', t:'1 Yıl – Yeni Beceriler', d:'Kurtarılan 1000+ saatle yeni bir beceri, dil veya hobi edindin.'},
+    ],
+  },
+  cigarette: {
+    id:'cigarette', icon:'🚬', name:'Sigara', accent:'#6366f1', accent2:'#4f46e5',
+    rgb:'99,102,241', glow:'rgba(99,102,241,0.22)',
+    subtitle:'Marka ve günlük miktarı seç.',
+    configType:'cigarette',
+    health:[
+      {h:0.33,icon:'❤️', t:'20 Dakika – Nabız Normal',        d:'Kalp atış hızı ve kan basıncı normale döndü.'},
+      {h:8,   icon:'🩸', t:'8 Saat – Oksijen Seviyesi Arttı', d:'Karbon monoksit temizlendi; kandaki oksijen yüzdeliği normale geldi.'},
+      {h:24,  icon:'💗', t:'1 Gün – Kalp Krizi Riski Düştü',  d:'Sigara içenlere kıyasla ilk 24 saatte belirgin risk azalması.'},
+      {h:48,  icon:'👃', t:'2 Gün – Koku & Tat Geri Döndü',   d:'Hasar gören sinir uçları iyileşmeye başladı.'},
+      {h:72,  icon:'🫁', t:'3 Gün – Nefes Kolaylaştı',        d:'Bronşlar gevşedi, akciğer kapasitesi %5-10 arttı.'},
+      {h:168, icon:'🏃', t:'1 Hafta – Enerji Patlaması',       d:'Dolaşım iyileşti, öksürük azaldı, sporda fark hissediyorsun.'},
+      {h:360, icon:'🌿', t:'15 Gün – Akciğer Temizliği',       d:'Kirpikler yeniden aktif; balgam ve zararlı maddeler atılıyor.'},
+      {h:720, icon:'🥇', t:'1 AY – Kapasite +%15',             d:'Sigara öksürüğü önemli ölçüde azaldı, egzersiz performansı arttı.'},
+      {h:2160,icon:'🎯', t:'3 Ay – Dolaşım Güçlendi',          d:'Cilt parladı, yürürken nefes nefese kalmıyorsun.'},
+      {h:4380,icon:'🫧', t:'6 Ay – Kapasite +%30',             d:'Balgam bitti, enfeksiyona direnç yükseldi.'},
+      {h:8760,icon:'🏆', t:'1 YIL – Kalp Krizi Riski Yarıya İndi', d:'Koroner kalp hastalığı riski %50 düştü.'},
+      {h:43800,icon:'💎',t:'5 Yıl – İnme Riski Normale Döndü', d:'Beyin damar tıkanması riski sigara içmeyenlerle eşitleniyor.'},
+      {h:87600,icon:'👑',t:'10 Yıl – Akciğer Kanseri –%50',    d:'Akciğer kanseri riski yarıya indi. Efsanesin!'},
+    ],
+  },
+  beer: {
+    id:'beer', icon:'🍺', name:'Bira', accent:'#f59e0b', accent2:'#d97706',
+    rgb:'245,158,11', glow:'rgba(245,158,11,0.22)',
+    subtitle:'Günlük tüketimini ve markayı seç.',
+    configType:'alcohol',
+    brands:[
+      {name:'Efes Pilsen (50cl)', price:83},
+      {name:'Tuborg (50cl)', price:88},
+      {name:'Bomonti (50cl)', price:90},
+      {name:'Carlsberg (50cl)', price:92},
+      {name:'Corona (33cl)', price:125},
+      {name:'Desperados (33cl)', price:125},
+      {name:'Becks (50cl)', price:95},
+    ],
+    counts:['1','2','3','4','5','6'],
+    unitIcon:'🍺', unitLabel:'Bira İçilmedi', lifePerUnit:0.5,
+    health:alcoholHealth('bira'),
+  },
+  wine: {
+    id:'wine', icon:'🍷', name:'Şarap', accent:'#be185d', accent2:'#9d174d',
+    rgb:'190,24,93', glow:'rgba(190,24,93,0.22)',
+    subtitle:'Günlük tüketimini ve markayı seç.',
+    configType:'alcohol',
+    brands:[
+      {name:'Kavaklıdere Egeo (75cl)', price:305},
+      {name:'Buzbağ Klasik (75cl)', price:220},
+      {name:'Doluca Sarafin (75cl)', price:450},
+      {name:'Kavaklıdere Selection (75cl)', price:380},
+      {name:'İthal şarap ort. (75cl)', price:500},
+    ],
+    counts:['1 Kadeh','2 Kadeh','3 Kadeh','1 Şişe','2 Şişe'],
+    countMult:[0.2,0.4,0.6,1,2],
+    unitIcon:'🍷', unitLabel:'Kadeh İçilmedi', lifePerUnit:0.5,
+    health:alcoholHealth('şarap'),
+  },
+  raki: {
+    id:'raki', icon:'🥃', name:'Rakı', accent:'#0ea5e9', accent2:'#0284c7',
+    rgb:'14,165,233', glow:'rgba(14,165,233,0.22)',
+    subtitle:'Günlük tüketimini ve markayı seç.',
+    configType:'alcohol',
+    brands:[
+      {name:'Yeni Rakı 70cl', price:925},
+      {name:'Yeni Rakı 20cl', price:289},
+      {name:'Tekirdağ Rakı 70cl', price:980},
+      {name:'Tekirdağ Gold 70cl', price:1300},
+      {name:'Yeni Rakı Ala Serisi 70cl', price:1250},
+    ],
+    counts:['1 Küçük','2 Küçük','3 Küçük','1 Büyük','2 Büyük'],
+    countMult:[0.22,0.44,0.66,1,2],
+    unitIcon:'🥃', unitLabel:'Kadeh İçilmedi', lifePerUnit:0.6,
+    health:alcoholHealth('rakı'),
+  },
+  vodka: {
+    id:'vodka', icon:'🍸', name:'Votka / Cin / Viski', accent:'#06b6d4', accent2:'#0891b2',
+    rgb:'6,182,212', glow:'rgba(6,182,212,0.22)',
+    subtitle:'Günlük tüketimini ve markayı seç.',
+    configType:'alcohol',
+    brands:[
+      {name:'Absolut Votka 70cl', price:890},
+      {name:'Smirnoff 70cl', price:680},
+      {name:'İstanblue 35cl', price:420},
+      {name:'Jack Daniel\'s 70cl', price:1290},
+      {name:'Johnnie Walker Red 70cl', price:950},
+      {name:'Bombay Sapphire Cin 70cl', price:1090},
+    ],
+    counts:['1 Shot','2 Shot','3 Shot','4+ Shot'],
+    countMult:[0.05,0.1,0.15,0.2],
+    unitIcon:'🍸', unitLabel:'Shot İçilmedi', lifePerUnit:0.6,
+    health:alcoholHealth('alkol'),
+  },
+  gambling: {
+    id:'gambling', icon:'🎰', name:'Kumar / Bahis', accent:'#ef4444', accent2:'#dc2626',
+    rgb:'239,68,68', glow:'rgba(239,68,68,0.22)',
+    subtitle:'Günlük / haftalık harcamanı gir.',
+    configType:'amount',
+    amountLabel:'Günlük ortalama kumar harcaman (₺)',
+    amounts:['100','250','500','1000','2000','5000'],
+    unitIcon:'🎰', unitLabel:'Bahis Atlandı', lifePerUnit:0, unitMult:1,
+    health:[
+      {h:24,  icon:'😌', t:'İlk 24 Saat – Nefes Al', d:'Kayıp hissi ve panik azalıyor; beyin dopamin dengesini onarmaya başlıyor.'},
+      {h:72,  icon:'🧠', t:'3 Gün – Netlik',         d:'Karar verme mekanizmaları düzeliyor, impulsif düşünceler azaldı.'},
+      {h:168, icon:'💰', t:'1 Hafta – Para Birikte',  d:'İlk kez harcamadığın para hesabında kaldı. Somut bir kazanım!'},
+      {h:720, icon:'🤝', t:'1 Ay – İlişkiler',        d:'Çevrendekilerle güven yeniden inşa ediliyor.'},
+      {h:2160,icon:'🏠', t:'3 Ay – Borçlar Azalıyor', d:'Birikimle birlikte borç yükü hafiflemeye başladı.'},
+      {h:8760,icon:'🌟', t:'1 Yıl – Yeni Hayat',     d:'Finansal ve ruhsal özgürlüğü hissediyorsun. Olağanüstü başarı!'},
+    ],
+  },
+  drug_light: {
+    id:'drug_light', icon:'🌿', name:'Esrar', accent:'#16a34a', accent2:'#15803d',
+    rgb:'22,163,74', glow:'rgba(22,163,74,0.22)',
+    subtitle:'Günlük tahmini harcamanı gir.',
+    configType:'amount',
+    amountLabel:'Günlük tahmini harcaman (₺)',
+    amounts:['100','200','300','500','750','1000'],
+    unitIcon:'🌿', unitLabel:'Kullanım Atlandı', lifePerUnit:0, unitMult:1,
+    health:[
+      {h:24,  icon:'🧠', t:'1 Gün – Beyin Sisi Dağılıyor',    d:'Kısa süreli bellek ve dikkat düzelmeye başladı.'},
+      {h:72,  icon:'😴', t:'3 Gün – Uyku Dönüşümü',           d:'Yapay uyku indüksiyonu geçiyor; doğal uyku döngüleri dönüyor.'},
+      {h:168, icon:'😮‍💨', t:'1 Hafta – Akciğer İyileşmesi',    d:'Tütsü maruziyeti kesildi; hava yolları genişliyor.'},
+      {h:720, icon:'⚡', t:'1 Ay – Motivasyon Geri Döndü',    d:'Amotivasyonel sendrom dağıldı; hedefler tekrar anlamlı geliyor.'},
+      {h:2160,icon:'🎯', t:'3 Ay – Nöral Yeniden Yapılanma',  d:'Endokannabinoid sistemi dengelendi; duygusal denge sağlandı.'},
+      {h:8760,icon:'🏆', t:'1 Yıl – Tam Toparlanma',          d:'Biliş testlerinde sigara içmeyen yaşıtlarınla aynı seviyeye ulaştın.'},
+    ],
+  },
+  drug_heavy: {
+    id:'drug_heavy', icon:'⚠️', name:'Ağır Bağımlılık', accent:'#ef4444', accent2:'#dc2626',
+    rgb:'239,68,68', glow:'rgba(239,68,68,0.22)',
+    subtitle:'Bu yolculukta yalnız değilsin. Destek almak güç işaretidir.',
+    configType:'amount',
+    amountLabel:'Günlük tahmini harcaman (₺)',
+    amounts:['500','1000','2000','3000','5000','10000'],
+    unitIcon:'⚠️', unitLabel:'Temiz Gün', lifePerUnit:0, unitMult:1,
+    showResource:true,
+    health:[
+      {h:24,  icon:'💪', t:'İlk 24 Saat – Dev Adım',        d:'En zor adımı attın. Beyin iyileşme sürecine girdi.'},
+      {h:72,  icon:'🫀', t:'3 Gün – Kalp-Damar',            d:'Kalp atış düzensizlikleri azalıyor, kan basıncı düşüyor.'},
+      {h:168, icon:'🧠', t:'1 Hafta – Nörolojik Başlangıç', d:'Beyin yavaşça dopamin reseptörlerini onarmaya başlıyor.'},
+      {h:720, icon:'😴', t:'1 Ay – Uyku Kalitesi',          d:'REM uyku süreleri normalize olmaya başladı.'},
+      {h:2160,icon:'💡', t:'3 Ay – Yürütücü İşlev',         d:'Planlama, karar verme ve dürtü kontrolü belirgin iyileşme.'},
+      {h:8760,icon:'🌟', t:'1 Yıl – Yeni Hayat',            d:'İstatistiksel olarak en kritik eşiği geçtin. Hayatın yeniden senin!'},
+    ],
+  },
+};
+
+function alcoholHealth(type) {
+  return [
+    {h:1,   icon:'❤️', t:'1 Saat – Karaciğer Başladı',      d:`Karaciğer ${type} metabolize etmeye başlıyor; bir sonraki içkiden uzak durmak işini kolaylaştırıyor.`},
+    {h:24,  icon:'💧', t:'1 Gün – Toksinler Atılıyor',       d:'Dehidrasyon geçti, böbrekler ve karaciğer temizlik moduna girdi.'},
+    {h:72,  icon:'😴', t:'3 Gün – Uyku Kalitesi',            d:'REM uykusu geri döndü; daha derin ve dinlendirici gece.'},
+    {h:168, icon:'🧠', t:'1 Hafta – Beyin Sisi Dağıldı',    d:'Bilişsel netlik belirgin arttı; tepki süren ve hafızan güçlendi.'},
+    {h:720, icon:'🫀', t:'1 Ay – Kalp Ritmi',                d:'Alkol kaynaklı ritim bozuklukları normalleşti; tansiyon düştü.'},
+    {h:2160,icon:'🫁', t:'3 Ay – Karaciğer İyileşmesi',     d:'Yağlı karaciğer gerilemesi başladı; enzim değerleri düzeliyor.'},
+    {h:4380,icon:'⚖️', t:'6 Ay – Kilo & Metabolizma',       d:'Boş alkol kalorileri ortadan kalktı; metabolizma hızlandı.'},
+    {h:8760,icon:'🏆', t:'1 Yıl – Kanser Riski Düştü',      d:'Ağız, yutak, yemek borusu, karaciğer kanseri riski belirgin azaldı.'},
+    {h:43800,icon:'💎',t:'5 Yıl – Karaciğer Normale Döndü', d:'Sirozun ilk evreleri geri dönebilir; karaciğer fonksiyonu optimize.'},
+  ];
+}
+
+// ══════════════════════════════════════════════════
+//  APP STATE
+// ══════════════════════════════════════════════════
+const GOALS_LIST = [
+  {em:'☕',nm:'Kahve Makinesi',pr:3500},
+  {em:'✈️',nm:'Uçak Bileti',pr:8000},
+  {em:'📱',nm:'Telefon',pr:25000},
+  {em:'💻',nm:'Laptop',pr:40000},
+  {em:'🏍️',nm:'Motosiklet',pr:150000},
+  {em:'🚗',nm:'Araba',pr:600000},
+];
+
+let state = {
+  habitId: null,
+  dailyCost: 0,
+  quitDate: null,
+  selectedGoal: null,
+  shownMilestones: [],
+  // config specifics:
+  brandIdx: 0,
+  countIdx: 0,
+  amount: 0,
+};
+
+const MILESTONES = [
+  {d:1,  em:'🥳',t:'İlk Gün Bitti!',         desc:'En zor adımı attın. Geri dönme yok!'},
+  {d:3,  em:'💪',t:'3 Gün Tamam!',            desc:'Nikotin/toksin temizleniyor. En kritik dönem geride!'},
+  {d:7,  em:'🌟',t:'Tam 1 Hafta!',            desc:'7 gün! Vücudun hızla kendini onarıyor. Devam!'},
+  {d:14, em:'🎯',t:'2 Hafta Tamam!',          desc:'İki haftadır kararlısın. Alışkanlık kırılıyor!'},
+  {d:30, em:'🏅',t:'1 Ay! Muhteşemsin!',      desc:'Tam bir ay! Sağlığın ve cüzdanın büyük fark hissetti.'},
+  {d:90, em:'🏆',t:'3 Ay! Efsanesin!',        desc:'90 gün! Vücut neredeyse tamamen yenilendi.'},
+  {d:180,em:'💎',t:'6 Ay! Olağanüstü!',       desc:'Yarım yıl! Artık bu senin yeni kimliğin.'},
+  {d:365,em:'👑',t:'TAM 1 YIL! Tarihsel Başarı!', desc:'365 gün! Hayatını geri aldın. Sen bir kahramansın!'},
+];
+
+// ══════════════════════════════════════════════════
+//  HABIT SELECTION
+// ══════════════════════════════════════════════════
+function selectHabit(id) {
+  const h = HABITS[id];
+  state.habitId = id;
+  applyAccent(h);
+  buildConfig(h);
+  goTo('s1');
+}
+
+function applyAccent(h) {
+  document.documentElement.style.setProperty('--accent', h.accent);
+  document.documentElement.style.setProperty('--accent2', h.accent2);
+  document.documentElement.style.setProperty('--glow', h.glow);
+  const rgb = h.rgb.split(',');
+  document.documentElement.style.setProperty('--ar', rgb[0]);
+  document.documentElement.style.setProperty('--ag', rgb[1]);
+  document.documentElement.style.setProperty('--ab', rgb[2]);
+}
+
+// ══════════════════════════════════════════════════
+//  CONFIG BUILDER
+// ══════════════════════════════════════════════════
+function buildConfig(h) {
+  document.getElementById('s1icon').textContent = h.icon;
+  document.getElementById('s1title').textContent = h.name + ' Ayarları';
+  document.getElementById('s1sub').textContent = h.subtitle;
+
+  const body = document.getElementById('config-body');
+
+  if (h.configType === 'cigarette') {
+    const cigBrands = [
+      {name:'Parliament Reserve', price:100},
+      {name:'Parliament Night Blue Pack', price:105},
+      {name:'Marlboro Red', price:95},
+      {name:'Marlboro Touch', price:95},
+      {name:'Marlboro Red Long', price:97},
+      {name:'Winston Dark Blue', price:85},
+      {name:'Camel', price:80},
+      {name:'Kent Blue', price:75},
+      {name:'Diğer', price:70},
+    ];
+    body.innerHTML = `
+      <div class="config-section">
+        <label>Marka</label>
+        <div class="config-row">
+          <span style="font-size:22px">🚬</span>
+          <select id="cig-brand" onchange="updateCigCost()">
+            ${cigBrands.map((b,i)=>`<option value="${b.price}">${b.name} — ${b.price} ₺</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="config-section">
+        <label>Günlük Paket Sayısı</label>
+        <div class="config-row">
+          <span style="font-size:22px">📦</span>
+          <select id="cig-count" onchange="updateCigCost()">
+            <option value="0.5">½ Paket (10 sigara)</option>
+            <option value="1" selected>1 Paket (20 sigara)</option>
+            <option value="1.5">1.5 Paket</option>
+            <option value="2">2 Paket</option>
+            <option value="3">3 Paket</option>
+          </select>
+        </div>
+      </div>
+      <div class="cost-preview" id="cig-preview">
+        <div><div class="cost-left">Günlük</div><div style="font-family:Clash Display;font-size:18px;color:var(--accent)" id="cp-daily">100 ₺</div></div>
+        <div><div class="cost-left">Aylık</div><div style="font-family:Clash Display;font-size:18px;color:var(--accent)" id="cp-monthly">3.000 ₺</div></div>
+        <div><div class="cost-left">Yıllık</div><div style="font-family:Clash Display;font-size:18px;color:var(--accent)" id="cp-yearly">36.500 ₺</div></div>
+      </div>
+      <button class="btn-go" onclick="finishConfigCig()">Devam →</button>
+    `;
+
+  } else if (h.configType === 'alcohol') {
+    body.innerHTML = `
+      <div class="config-section">
+        <label>Marka / Çeşit</label>
+        <div class="config-row">
+          <span style="font-size:22px">${h.icon}</span>
+          <select id="alc-brand" onchange="updateAlcCost()">
+            ${h.brands.map((b,i)=>`<option value="${i}">${b.name} — ${b.price} ₺</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="config-section">
+        <label>Günlük Miktar</label>
+        <div class="option-chips" id="alc-chips">
+          ${(h.counts||[]).map((c,i)=>`<div class="chip${i===0?' selected':''}" onclick="pickAlcCount(${i},'${c}')">${c}</div>`).join('')}
+        </div>
+      </div>
+      <div class="cost-preview" style="margin-top:14px">
+        <div><div class="cost-left">Günlük</div><div style="font-family:Clash Display;font-size:18px;color:var(--accent)" id="alc-daily">— ₺</div></div>
+        <div><div class="cost-left">Yıllık</div><div style="font-family:Clash Display;font-size:18px;color:var(--accent)" id="alc-yearly">— ₺</div></div>
+      </div>
+      <button class="btn-go" onclick="finishConfigAlc()" style="margin-top:4px">Devam →</button>
+    `;
+    state.alcCountIdx = 0;
+    updateAlcCost();
+
+  } else { // amount
+    body.innerHTML = `
+      <div class="config-section">
+        <label>${h.amountLabel}</label>
+        <div class="option-chips">
+          ${h.amounts.map((a,i)=>`<div class="chip${i===1?' selected':''}" onclick="pickAmount('${a}',this)">${a} ₺</div>`).join('')}
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div class="config-row">
+          <span>💸</span>
+          <input type="number" id="custom-amount" placeholder="Veya özel tutar gir..." inputmode="numeric" style="font-size:16px">
+        </div>
+      </div>
+      <div class="cost-preview" style="margin-top:14px">
+        <div><div class="cost-left">Aylık</div><div style="font-family:Clash Display;font-size:18px;color:var(--accent)" id="amt-monthly">3.000 ₺</div></div>
+        <div><div class="cost-left">Yıllık</div><div style="font-family:Clash Display;font-size:18px;color:var(--accent)" id="amt-yearly">36.500 ₺</div></div>
+      </div>
+      <button class="btn-go" onclick="finishConfigAmount()" style="margin-top:4px">Devam →</button>
+    `;
+    state._pickedAmount = parseFloat(h.amounts[1]);
+    updateAmtPreview(state._pickedAmount);
+    document.getElementById('custom-amount').addEventListener('input', function() {
+      const v = parseFloat(this.value);
+      if (v > 0) { state._pickedAmount = v; updateAmtPreview(v); }
+    });
+  }
+}
+
+function updateCigCost() {
+  const price = parseFloat(document.getElementById('cig-brand').value);
+  const count = parseFloat(document.getElementById('cig-count').value);
+  const daily = price * count;
+  document.getElementById('cp-daily').textContent = daily.toLocaleString('tr-TR') + ' ₺';
+  document.getElementById('cp-monthly').textContent = Math.round(daily*30).toLocaleString('tr-TR') + ' ₺';
+  document.getElementById('cp-yearly').textContent = Math.round(daily*365).toLocaleString('tr-TR') + ' ₺';
+}
+
+function pickAlcCount(i, label) {
+  state.alcCountIdx = i;
+  document.querySelectorAll('#alc-chips .chip').forEach((c,j)=>c.classList.toggle('selected',j===i));
+  updateAlcCost();
+}
+
+function updateAlcCost() {
+  const h = HABITS[state.habitId];
+  const bIdx = parseInt(document.getElementById('alc-brand')?.value||0);
+  const price = h.brands[bIdx].price;
+  const mult = h.countMult ? h.countMult[state.alcCountIdx||0] : parseFloat(h.counts[state.alcCountIdx||0]);
+  const daily = Math.round(price * mult);
+  document.getElementById('alc-daily').textContent = daily.toLocaleString('tr-TR') + ' ₺';
+  document.getElementById('alc-yearly').textContent = Math.round(daily*365).toLocaleString('tr-TR') + ' ₺';
+}
+
+function pickAmount(a, el) {
+  state._pickedAmount = parseFloat(a);
+  document.querySelectorAll('#config-body .chip').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  updateAmtPreview(state._pickedAmount);
+}
+
+function updateAmtPreview(v) {
+  const el1 = document.getElementById('amt-monthly');
+  const el2 = document.getElementById('amt-yearly');
+  if(el1) el1.textContent = Math.round(v*30).toLocaleString('tr-TR') + ' ₺';
+  if(el2) el2.textContent = Math.round(v*365).toLocaleString('tr-TR') + ' ₺';
+}
+
+function finishConfigCig() {
+  const price = parseFloat(document.getElementById('cig-brand').value);
+  const count = parseFloat(document.getElementById('cig-count').value);
+  state.dailyCost = price * count;
+  state.cigsPerDay = 20 * count;
+  goToDate();
+}
+
+function finishConfigAlc() {
+  const h = HABITS[state.habitId];
+  const bIdx = parseInt(document.getElementById('alc-brand').value);
+  const mult = h.countMult ? h.countMult[state.alcCountIdx||0] : parseFloat(h.counts[state.alcCountIdx||0]);
+  state.dailyCost = Math.round(h.brands[bIdx].price * mult);
+  state.alcUnitsPerDay = parseFloat(h.counts[state.alcCountIdx||0]) || 1;
+  goToDate();
+}
+
+function finishConfigAmount() {
+  state.dailyCost = state._pickedAmount || 100;
+  goToDate();
+}
+
+function goToDate() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('quit-date').value = today;
+  document.getElementById('quit-date').max = today;
+  const h = HABITS[state.habitId];
+  document.getElementById('s2ring').textContent = h.icon;
+  goTo('s2');
+}
+
+function startDash() {
+  const d = document.getElementById('quit-date').value;
+  if (!d) { alert('Lütfen tarih seçin!'); return; }
+  state.quitDate = new Date(d + 'T00:00:00');
+  saveState();
+  buildDashboard();
+  goTo('s3');
+  updateDash();
+  setInterval(updateDash, 60000);
+}
+
+// ══════════════════════════════════════════════════
+//  TAB SWITCHING
+// ══════════════════════════════════════════════════
+let currentTab = 'home';
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.bnav-item').forEach(n=>n.classList.remove('act'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.getElementById('nav-'+tab).classList.add('act');
+  document.getElementById('s3').querySelector('.dash-scroll').scrollTo(0,0);
+  updateDash();
+}
+
+// ══════════════════════════════════════════════════
+//  HEALTH FILTER
+// ══════════════════════════════════════════════════
+let healthFilter = 'all';
+function filterHealth(f, el) {
+  healthFilter = f;
+  document.querySelectorAll('.hf-chip').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  renderHealthFull();
+}
+
+function renderHealthFull() {
+  const h = HABITS[state.habitId];
+  const now = new Date();
+  const diffH = Math.max(0,(now - state.quitDate)/3600000);
+  const el = document.getElementById('d-health-full');
+  if (!el) return;
+
+  const items = h.health.filter(m=>{
+    if (healthFilter==='done') return diffH >= m.h;
+    if (healthFilter==='upcoming') return diffH < m.h;
+    return true;
+  });
+
+  el.innerHTML = items.map((m,i)=>{
+    const done = diffH >= m.h;
+    const id = 'tlf-'+h.health.indexOf(m);
+    return `<div class="timeline-item ${done?'done':'locked'}" id="${id}">
+      ${done?'<div class="done-badge">✓ KAZANILDI</div>':''}
+      <div class="tl-icon">${m.icon}</div>
+      <div style="flex:1">
+        <div class="tl-when">${fmtHours(m.h)}</div>
+        <div class="tl-title">${m.t}</div>
+        <div class="tl-desc">${m.d}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  if (items.length===0) {
+    el.innerHTML = `<div style="text-align:center;padding:32px;color:var(--muted);font-size:14px">${healthFilter==='done'?'Henüz kazanılmış milestone yok. Devam et! 💪':'Tüm milestone\'ları kazandın! 🏆'}</div>`;
+  }
+
+  // Next milestone card
+  const next = h.health.find(m=>diffH < m.h);
+  const nmCard = document.getElementById('next-ms-card');
+  if (next && nmCard) {
+    nmCard.style.display='block';
+    document.getElementById('nm-icon').textContent = next.icon;
+    document.getElementById('nm-title').textContent = next.t;
+    const hoursLeft = next.h - diffH;
+    document.getElementById('nm-when').textContent = fmtHours(next.h) + ' — ' + fmtTimeLeft(hoursLeft) + ' kaldı';
+  } else if (nmCard) {
+    nmCard.style.display = 'none';
+  }
+}
+
+function fmtTimeLeft(h) {
+  if (h < 1) return Math.ceil(h*60) + ' dakika';
+  if (h < 24) return Math.ceil(h) + ' saat';
+  if (h < 168) return Math.ceil(h/24) + ' gün';
+  if (h < 720) return Math.ceil(h/168) + ' hafta';
+  if (h < 8760) return Math.ceil(h/720) + ' ay';
+  return Math.ceil(h/8760) + ' yıl';
+}
+
+// ══════════════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════════════
+function buildDashboard() {
+  const h = HABITS[state.habitId];
+  applyAccent(h);
+
+  document.getElementById('d-unit-icon').textContent = h.unitIcon || h.icon;
+  document.getElementById('d-unit-label').textContent = h.unitLabel || 'Atlandı';
+  document.getElementById('d-resource').style.display = h.showResource ? 'block' : 'none';
+
+  // Build savings goal list
+  buildGoalList();
+
+  // Build health full list
+  renderHealthFull();
+
+  if (h.showResource) {
+    const rh = document.getElementById('d-resource-h');
+    if(rh) rh.style.display = 'block';
+  }
+}
+
+function buildGoalList() {
+  const el = document.getElementById('sv-goal-list');
+  if (!el) return;
+  const now = new Date();
+  const diffD = Math.max(0,(now - state.quitDate)/86400000);
+  const totalSaved = state.dailyCost * diffD;
+
+  el.innerHTML = GOALS_LIST.map((g,i)=>{
+    const pct = Math.min(100, Math.round((totalSaved/g.pr)*100));
+    const daysNeeded = Math.ceil(g.pr/state.dailyCost);
+    const left = Math.max(0, daysNeeded - Math.floor(diffD));
+    const isSel = state.selectedGoal === i;
+    return `<div class="goal-full-item${isSel?' sel-goal':''}" onclick="pickGoal(${i})">
+      <div class="gfi-em">${g.em}</div>
+      <div class="gfi-info">
+        <div class="gfi-name">${g.nm}</div>
+        <div class="gfi-price">${g.pr.toLocaleString('tr-TR')} ₺</div>
+      </div>
+      <div class="gfi-right">
+        <div class="gfi-pct">${pct}%</div>
+        <div class="gfi-days">${left===0?'✅ Ulaştın!':left+' gün'}</div>
+        <div class="gfi-bar-bg"><div class="gfi-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateDash() {
+  if (!state.quitDate || !state.habitId) return;
+  const h = HABITS[state.habitId];
+  const now = new Date();
+  const diffMs = now - state.quitDate;
+  const diffH  = diffMs / 3600000;
+  const diffD  = diffMs / 86400000;
+  const days   = Math.max(0, Math.floor(diffD));
+  const totalSaved = Math.max(0, state.dailyCost * diffD);
+
+  // Topbar
+  document.getElementById('d-greeting').textContent = h.icon + ' ' + h.name + ' — Bırakıldı!';
+  document.getElementById('d-since').textContent = state.quitDate.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}) + ' tarihinden beri';
+
+  // ─ ANA SAYFA TAB ─
+  document.getElementById('d-amount').innerHTML = Math.floor(totalSaved).toLocaleString('tr-TR') + ' <span>₺</span>';
+  document.getElementById('d-note').textContent = `${days} günde ${Math.floor(totalSaved).toLocaleString('tr-TR')} ₺ cebinde kaldı`;
+  document.getElementById('d-streak').textContent = `🔥 ${days} gündür devam ediyor`;
+  document.getElementById('d-days').textContent = days;
+
+  let units = 0;
+  if (state.habitId==='cigarette') units = Math.round((state.cigsPerDay||20)*diffD);
+  else if (['beer','wine','raki','vodka'].includes(state.habitId)) units = Math.round((state.alcUnitsPerDay||1)*diffD);
+  else units = days;
+  document.getElementById('d-units').textContent = units.toLocaleString('tr-TR');
+
+  const lifeH = Math.round(units*(h.lifePerUnit||0));
+  document.getElementById('d-hours').textContent = lifeH.toLocaleString('tr-TR');
+  document.getElementById('d-daily').textContent = state.dailyCost.toLocaleString('tr-TR') + ' ₺';
+
+  const milestoneTargets=[1,7,30,90,180,365];
+  let prev=0,curr=365;
+  for(const t of milestoneTargets){if(days<t){curr=t;break;}prev=t;curr=t;}
+  const pct=Math.min(100,Math.max(0,Math.round(((days-prev)/(curr-prev))*100)));
+  document.getElementById('d-prog-title').textContent=`🎯 Hedef: ${curr} Gün`;
+  document.getElementById('d-prog-pct').textContent=pct+'%';
+  document.getElementById('d-prog-fill').style.width=pct+'%';
+  document.getElementById('d-prog-note').textContent=days>=365?'👑 1 yılı geçtin! Efsanesin!':`${curr-days} gün daha`;
+
+  // ─ TASARRUF TAB ─
+  const todaySaved = state.dailyCost * Math.min(diffD, 1);
+  const weekSaved  = state.dailyCost * Math.min(diffD, 7);
+  const monthSaved = state.dailyCost * Math.min(diffD, 30);
+  setText('sv-total',  Math.floor(totalSaved).toLocaleString('tr-TR') + ' <span>₺</span>', true);
+  setText('sv-note',   `${days} günde biriktirdin`);
+  setText('sv-daily',  Math.floor(todaySaved).toLocaleString('tr-TR') + ' ₺');
+  setText('sv-weekly', Math.floor(weekSaved).toLocaleString('tr-TR') + ' ₺');
+  setText('sv-monthly',Math.floor(monthSaved).toLocaleString('tr-TR') + ' ₺');
+
+  const already = totalSaved;
+  setText('pr-1m', Math.round(already + state.dailyCost*30).toLocaleString('tr-TR') + ' ₺');
+  setText('pr-3m', Math.round(already + state.dailyCost*90).toLocaleString('tr-TR') + ' ₺');
+  setText('pr-6m', Math.round(already + state.dailyCost*180).toLocaleString('tr-TR') + ' ₺');
+  setText('pr-1y', Math.round(already + state.dailyCost*365).toLocaleString('tr-TR') + ' ₺');
+  setText('pr-5y', Math.round(already + state.dailyCost*1825).toLocaleString('tr-TR') + ' ₺');
+
+  buildGoalList();
+
+  // ─ SAĞLIK TAB ─
+  renderHealthFull();
+
+  // milestone
+  checkMilestones(days);
+}
+
+function pickGoal(i) {
+  state.selectedGoal = i;
+  saveState();
+  buildGoalList();
+}
+
+function setText(id, val, isHtml=false) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (isHtml) el.innerHTML = val; else el.textContent = val;
+}
+
+function checkMilestones(days) {
+  for (const m of MILESTONES) {
+    if (days >= m.d && !state.shownMilestones.includes(m.d)) {
+      state.shownMilestones.push(m.d);
+      saveState();
+      document.getElementById('p-em').textContent = m.em;
+      document.getElementById('p-title').textContent = m.t;
+      document.getElementById('p-desc').textContent = m.desc;
+      document.getElementById('popup').classList.add('open');
+      break;
+    }
+  }
+}
+function closePopup() { document.getElementById('popup').classList.remove('open'); }
+
+// ══════════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════════
+function fmtHours(h) {
+  if (h < 1)    return Math.round(h*60) + ' Dakika';
+  if (h < 24)   return h + ' Saat';
+  if (h < 168)  return Math.round(h/24) + ' Gün';
+  if (h < 720)  return Math.round(h/168) + ' Hafta';
+  if (h < 8760) return Math.round(h/720) + ' Ay';
+  return Math.round(h/8760) + ' Yıl';
+}
+
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById(id).scrollTo(0,0);
+}
+function showScreen(id) { goTo(id); }
+
+function confirmReset() {
+  if (confirm('Tüm verilerini sıfırlamak istediğine emin misin?')) { resetAll(); }
+}
+function resetAll() {
+  localStorage.removeItem('on_state');
+  state = {habitId:null,dailyCost:0,quitDate:null,selectedGoal:null,shownMilestones:[],brandIdx:0,countIdx:0,amount:0};
+  // reset accent
+  document.documentElement.style.setProperty('--accent','#00e5a0');
+  document.documentElement.style.setProperty('--accent2','#00b07c');
+  goTo('s0');
+}
+
+function saveState() {
+  try {
+    const s = {...state, quitDate: state.quitDate ? state.quitDate.toISOString() : null};
+    localStorage.setItem('on_state', JSON.stringify(s));
+  } catch(e){}
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem('on_state');
+    if (!raw) return false;
+    const s = JSON.parse(raw);
+    Object.assign(state, s);
+    state.quitDate = s.quitDate ? new Date(s.quitDate) : null;
+    return !!(state.habitId && state.quitDate);
+  } catch(e){ return false; }
+}
+
+// ══════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  // PWA Service Worker kaydı
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }
+
+  if (loadState()) {
+    const h = HABITS[state.habitId];
+    if (h) {
+      applyAccent(h);
+      buildDashboard();
+      goTo('s3');
+      updateDash();
+      setInterval(updateDash, 60000);
+    }
+  }
+});
+</script>
+</body>
+</html>
